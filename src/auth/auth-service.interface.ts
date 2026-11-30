@@ -106,9 +106,10 @@ export abstract class AuthService {
    * Refresh access token using refresh token
    *
    * @param refreshToken - Refresh token
+   * @param clientMetadata - Extra data handed to the pre-token trigger of the provider (which business the access token is for)
    * @returns New session with fresh tokens
    */
-  abstract refreshToken(refreshToken: string): Promise<SignInResult>;
+  abstract refreshToken(refreshToken: string, clientMetadata?: Record<string, string>): Promise<SignInResult>;
 
   /**
    * Sign out a user

@@ -15,8 +15,8 @@ import {
   CognitoIdentityProviderClient,
   ConfirmForgotPasswordCommand,
   ForgotPasswordCommand,
+  GetTokensFromRefreshTokenCommand,
   GlobalSignOutCommand,
-  InitiateAuthCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { SharedConfigService } from '../../config/env.config';
 import { AuthService, AuthSession, AuthUser, SignInResult, SignUpOptions, SignUpResult, UpdateMetadataOptions } from '../auth-service.interface';
@@ -156,11 +156,21 @@ export class CognitoAuthStrategy extends AuthService {
     }
   }
 
-  async refreshToken(refreshToken: string): Promise<SignInResult> {
+  /**
+   * New tokens for a refresh token. It uses `GetTokensFromRefreshToken` and not the `REFRESH_TOKEN_AUTH` flow because that is the operation through which Cognito hands the
+   * `clientMetadata` to the pre-token trigger (`AdminInitiateAuth` does not, in the cloud: the emulator does, which would hide the difference). The metadata is how `auth` says
+   * which business the new access token is for.
+   */
+  async refreshToken(refreshToken: string, clientMetadata?: Record<string, string>): Promise<SignInResult> {
     let result: AuthenticationResultType | undefined;
     try {
       const response = await this.client.send(
-        new InitiateAuthCommand({ ClientId: this.clientId, AuthFlow: 'REFRESH_TOKEN_AUTH', AuthParameters: { REFRESH_TOKEN: refreshToken } }),
+        new GetTokensFromRefreshTokenCommand({
+          ClientId: this.clientId,
+          RefreshToken: refreshToken,
+          ...(this.clientSecret ? { ClientSecret: this.clientSecret } : {}),
+          ...(clientMetadata ? { ClientMetadata: clientMetadata } : {}),
+        }),
       );
       result = response.AuthenticationResult;
     } catch {
