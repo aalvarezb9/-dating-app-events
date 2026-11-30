@@ -1,7 +1,7 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException, Inject, Optional } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '../decorators/roles.decorator';
-import { PERMISSION_KEY } from '../decorators/permission.decorator';
+import { ANY_PERMISSION, PERMISSION_KEY } from '../decorators/permission.decorator';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { IS_INTERNAL_API_KEY } from '../decorators/internal-api.decorator';
 import { UserRole } from '../types/auth.types';
@@ -70,12 +70,12 @@ export class RolesGuard implements CanActivate {
     if (!this.grants) {
       return { unrestricted: false, branchIds: [], grants: [] };
     }
-    const permission = this.reflector.getAllAndOverride<BranchPermission>(PERMISSION_KEY, [context.getHandler(), context.getClass()]);
+    const permission = this.reflector.getAllAndOverride<BranchPermission | typeof ANY_PERMISSION>(PERMISSION_KEY, [context.getHandler(), context.getClass()]);
     if (!permission) {
       throw new ForbiddenException('branch_manager.error.route_not_for_managers');
     }
     const grants = await this.grants.grantsOf(user.tenantId, user.userId);
-    const branchIds = grants.filter((grant) => grant.permissions.includes(permission)).map((grant) => grant.branchId);
+    const branchIds = grants.filter((grant) => permission === ANY_PERMISSION || grant.permissions.includes(permission)).map((grant) => grant.branchId);
     if (branchIds.length === 0) {
       throw new ForbiddenException('branch_manager.error.permission_missing');
     }

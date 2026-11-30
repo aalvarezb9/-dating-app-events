@@ -11,3 +11,7 @@ export const RequiresPermission = (permission: BranchPermission) => SetMetadata(
 
 /** The `AccessScope` the `RolesGuard` worked out for the request (unrestricted for the owner) */
 export const Scope = createParamDecorator((_data: unknown, ctx: ExecutionContext): AccessScope => ctx.switchToHttp().getRequest().accessScope ?? UNRESTRICTED_SCOPE);
+
+/** Marks a route any manager of the business may use whatever they were granted (e.g. "the branches I run"): the scope is every branch they have a grant for */
+export const ANY_PERMISSION = '*';
+export const ForAnyManager = () => SetMetadata(PERMISSION_KEY, ANY_PERMISSION);
