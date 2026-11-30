@@ -18,6 +18,9 @@ export interface NotificationTemplateCatalog {
   /** Invites a super administrator to choose their password. `link` carries the token: mark it as sensitive. */
   ADMIN_INVITATION: { name?: string; invitedBy?: string; link: string; expiresAt: string };
 
+  /** Invites a person the owner named as manager of a branch to choose their password. `link` carries the token: mark it as sensitive. */
+  MANAGER_INVITATION: { name?: string; businessName: string; link: string; expiresAt: string };
+
   /** The personal link of an appointment (see it, move it, cancel it, pay it). `link` carries the token. */
   APPOINTMENT_ACCESS_LINK: {
     attendeeName?: string;
@@ -109,6 +112,7 @@ export const NOTIFICATION_TEMPLATE_KEYS: readonly NotificationTemplateKey[] = [
   'EMAIL_VERIFICATION',
   'ADMIN_LOGIN_CODE',
   'ADMIN_INVITATION',
+  'MANAGER_INVITATION',
   'APPOINTMENT_ACCESS_LINK',
   'APPOINTMENT_CONFIRMED',
   'APPOINTMENT_CANCELLED',
