@@ -54,6 +54,28 @@ export interface NotificationRecipient {
   deviceTokens?: string[];
 }
 
+/**
+ * An entry for the calendar of the person, sent with the email as an `.ics` (the notifications service builds the file: only these few facts travel). The same `uid` in a later
+ * email UPDATES the entry in the calendar instead of adding another one (that is how a rescheduled appointment moves and a cancelled one disappears), so `sequence` must grow with
+ * every change of the same thing. Times are instants (ISO): the file is written in UTC, which every calendar converts to the zone of the person.
+ */
+export interface NotificationCalendarEvent {
+  /** Stable for the same thing (the id of the appointment) */
+  uid: string;
+  /** ISO instants */
+  startsAt: string;
+  endsAt: string;
+  summary: string;
+  description?: string;
+  location?: string;
+  /** `tentative` while something is pending (a reservation waiting for its payment), `cancelled` removes the entry */
+  status: 'confirmed' | 'tentative' | 'cancelled';
+  /** An integer that grows with each change of the same `uid` */
+  sequence: number;
+  /** Minutes before the start for the alarm of the calendar; none when omitted */
+  alarmMinutesBefore?: number;
+}
+
 /** A file stored in the storage service; it travels by reference, never as bytes */
 export interface NotificationAttachment {
   filename: string;
@@ -110,6 +132,8 @@ export interface NotificationMessage {
   /** SSE channel only */
   signal?: NotificationSignal;
   attachments?: NotificationAttachment[];
+  /** Email only: the entry the email adds to the calendar of the person (an `.ics` the notifications service builds) */
+  calendarEvent?: NotificationCalendarEvent;
   category: NotificationCategory;
   sensitiveFields?: string[];
   /** `ALL` only: deliver through these channels instead of every channel the recipient can be reached by */

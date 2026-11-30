@@ -7,6 +7,7 @@ import {
   DeliveryChannel,
   NOTIFICATION_TOPICS,
   NotificationAttachment,
+  NotificationCalendarEvent,
   NotificationCategory,
   NotificationChannel,
   NotificationMessage,
@@ -23,6 +24,8 @@ export type NotificationInput = {
   recipient?: NotificationRecipient;
   category: NotificationCategory;
   attachments?: NotificationAttachment[];
+  /** Email only: the entry the email adds to the calendar of the person (the same `uid` later updates it, a `cancelled` status removes it) */
+  calendarEvent?: NotificationCalendarEvent;
   /** Paths inside the message that are secrets (`template.data.link`): the delivery log never stores them */
   sensitiveFields?: string[];
   /** `ALL` only: restrict the channels */

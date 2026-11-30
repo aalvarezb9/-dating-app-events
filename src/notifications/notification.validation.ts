@@ -47,6 +47,30 @@ export function channelsFor(message: Pick<NotificationMessage, 'recipient' | 'ch
   return wanted.filter((channel) => canReach(message.recipient, channel));
 }
 
+const CALENDAR_STATUSES = ['confirmed', 'tentative', 'cancelled'];
+const isInstant = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value));
+
+/** The problems of the entry for a calendar (what the `.ics` is made of): all small, and the end after the start */
+export function validateCalendarEvent(event: unknown): string[] {
+  if (!isObject(event)) {
+    return ['calendarEvent must be an object'];
+  }
+  const errors: string[] = [];
+  if (!isText(event.uid, 200)) errors.push('calendarEvent.uid is required');
+  if (!isInstant(event.startsAt)) errors.push('calendarEvent.startsAt must be an ISO date-time');
+  if (!isInstant(event.endsAt)) errors.push('calendarEvent.endsAt must be an ISO date-time');
+  if (isInstant(event.startsAt) && isInstant(event.endsAt) && Date.parse(event.endsAt) <= Date.parse(event.startsAt)) errors.push('calendarEvent.endsAt must be after startsAt');
+  if (!isText(event.summary, 255)) errors.push('calendarEvent.summary is required');
+  if (event.description !== undefined && !(typeof event.description === 'string' && event.description.length <= 2000)) errors.push('calendarEvent.description is not valid');
+  if (event.location !== undefined && !(typeof event.location === 'string' && event.location.length <= 500)) errors.push('calendarEvent.location is not valid');
+  if (!CALENDAR_STATUSES.includes(event.status as string)) errors.push('calendarEvent.status is not valid');
+  if (!(typeof event.sequence === 'number' && Number.isInteger(event.sequence) && event.sequence >= 0)) errors.push('calendarEvent.sequence must be an integer of 0 or more');
+  if (event.alarmMinutesBefore !== undefined && !(typeof event.alarmMinutesBefore === 'number' && Number.isInteger(event.alarmMinutesBefore) && event.alarmMinutesBefore > 0 && event.alarmMinutesBefore <= 40_320)) {
+    errors.push('calendarEvent.alarmMinutesBefore must be a whole number of minutes');
+  }
+  return errors;
+}
+
 /**
  * Everything that must be true for the notifications service to be able to deliver the message.
  * Pure (no Nest, no AWS) so the emitter checks it before publishing and the service checks it again
@@ -126,6 +150,14 @@ export function validateNotificationMessage(message: unknown): string[] {
         errors.push('raw.title is required for push and UI');
       }
     }
+  }
+
+  // The entry for the calendar: an email carries it (an `.ics`), nothing else does
+  if (m.calendarEvent !== undefined) {
+    if (m.channel !== NotificationChannel.EMAIL) {
+      errors.push('a calendarEvent can only go through the EMAIL channel');
+    }
+    errors.push(...validateCalendarEvent(m.calendarEvent));
   }
 
   // What the channel needs from the recipient

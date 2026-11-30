@@ -25,6 +25,9 @@ export interface NotificationTemplateCatalog {
   APPOINTMENT_ACCESS_LINK: {
     attendeeName?: string;
     businessName: string;
+    /** The branch where it takes place and its address, written as a line (only for a business that has more than one branch) */
+    branchName?: string;
+    branchAddress?: string;
     serviceName: string;
     startsAt: string;
     timezone: string;
@@ -34,15 +37,20 @@ export interface NotificationTemplateCatalog {
   APPOINTMENT_CONFIRMED: {
     attendeeName?: string;
     businessName: string;
+    branchName?: string;
+    branchAddress?: string;
     serviceName: string;
     startsAt: string;
     timezone: string;
+    /** "More details": the personal link of the appointment */
     link?: string;
   };
 
   APPOINTMENT_CANCELLED: {
     attendeeName?: string;
     businessName: string;
+    branchName?: string;
+    branchAddress?: string;
     serviceName: string;
     startsAt: string;
     timezone: string;
@@ -56,6 +64,8 @@ export interface NotificationTemplateCatalog {
   APPOINTMENT_RESCHEDULED: {
     attendeeName?: string;
     businessName: string;
+    branchName?: string;
+    branchAddress?: string;
     serviceName: string;
     previousStartsAt: string;
     startsAt: string;
@@ -66,9 +76,12 @@ export interface NotificationTemplateCatalog {
   APPOINTMENT_REMINDER: {
     attendeeName?: string;
     businessName: string;
+    branchName?: string;
+    branchAddress?: string;
     serviceName: string;
     startsAt: string;
     timezone: string;
+    /** "More details": the personal link of the appointment */
     link?: string;
   };
 
