@@ -66,8 +66,12 @@ export class RolesGuard implements CanActivate {
 
   /** What a manager reaches in this route: the branches where they hold the permission it asks for. No permission declared, no grants or none for it: refused */
   private async managerScope(context: ExecutionContext, user: { tenantId: string; userId: string }): Promise<AccessScope> {
+    // A service that knows no grants (auth: the profile and the password of the person) lets a route that names the role through, with no reach over any branch
+    if (!this.grants) {
+      return { unrestricted: false, branchIds: [], grants: [] };
+    }
     const permission = this.reflector.getAllAndOverride<BranchPermission>(PERMISSION_KEY, [context.getHandler(), context.getClass()]);
-    if (!permission || !this.grants) {
+    if (!permission) {
       throw new ForbiddenException('branch_manager.error.route_not_for_managers');
     }
     const grants = await this.grants.grantsOf(user.tenantId, user.userId);
