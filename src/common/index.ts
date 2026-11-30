@@ -7,6 +7,7 @@ export * from './filters';
 export * from './interfaces';
 export * from './pipes';
 export * from './types/auth.types';
+export * from './types/access.types';
 export * from './context';
 export * from './constants/currencies';
 export * from './constants/reserved-subdomains';

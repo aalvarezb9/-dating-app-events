@@ -24,6 +24,8 @@ export enum DomainEventType {
   TEAM_MEMBER_DELETED = 'TEAM_MEMBER_DELETED',
   BRANCH_UPSERTED = 'BRANCH_UPSERTED', // A branch of the business with the services it offers (see BranchContract)
   BRANCH_DELETED = 'BRANCH_DELETED',
+  BRANCH_MANAGER_UPSERTED = 'BRANCH_MANAGER_UPSERTED', // What the owner granted a person who runs one branch (see BranchManagerContract)
+  BRANCH_MANAGER_DELETED = 'BRANCH_MANAGER_DELETED',
   TEAM_ASSIGNMENT_UPSERTED = 'TEAM_ASSIGNMENT_UPSERTED', // Where a person works on a date, from what time to what time (the rotation between branches)
   TEAM_ASSIGNMENT_DELETED = 'TEAM_ASSIGNMENT_DELETED',
   BUSINESS_PROFILE_UPSERTED = 'BUSINESS_PROFILE_UPSERTED',

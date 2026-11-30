@@ -173,3 +173,16 @@ export interface ReviewChangedContract extends ProjectionPayload {
   rating: number;
   isPublic: boolean;
 }
+
+/**
+ * BRANCH_MANAGER_UPSERTED / BRANCH_MANAGER_DELETED: a person who runs one branch of the business and what the owner granted them there. One row per (branch, person): a person who
+ * runs several branches has several. The owner owns it (business-owner); schedule keeps a copy to decide what a manager may see and do. A revoked grant travels as a tombstone.
+ */
+export interface BranchManagerContract extends ProjectionPayload {
+  branchId: string;
+  /** The account of the manager (the same id in the identity provider and in auth) */
+  userId: string;
+  email: string;
+  /** What they may do in this branch: `BranchPermission` values */
+  permissions: string[];
+}

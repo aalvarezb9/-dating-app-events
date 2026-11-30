@@ -8,3 +8,4 @@ export * from './include-deleted.decorator';
 export * from './api-standard-response.decorator';
 export * from './internal-api.decorator';
 export * from './raw-body-fields.decorator';
+export * from './permission.decorator';
