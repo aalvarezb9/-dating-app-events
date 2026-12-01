@@ -6,7 +6,7 @@
  * when the payment is captured and asks for the money back when the appointment is cancelled.
  */
 
-/** The currencies a payment can be charged in. It is the currency of the store of the business at the provider: the platform does not convert. */
+/** The currencies the platform knows. A provider charges in ONE of them (n1co: always `USD`); what a customer is SHOWN is presentation and does not change what is charged. */
 export const PAYMENT_CURRENCIES = ['USD', 'HNL'] as const;
 export type PaymentCurrency = (typeof PAYMENT_CURRENCIES)[number];
 
