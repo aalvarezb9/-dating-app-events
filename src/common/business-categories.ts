@@ -61,7 +61,7 @@ export function renderCategoryTemplate(template: string, values: Partial<Record<
     .trim();
 }
 
-/** What a platform starts with, and what a service uses when the administration cannot be reached (the five types a registration always offered) */
+/** What a platform starts with, and what a service uses when the administration cannot be reached (the types a registration always offered) */
 export const DEFAULT_BUSINESS_CATEGORIES: readonly BusinessCategoryView[] = [
   {
     code: 'barbershop',
@@ -93,6 +93,22 @@ export const DEFAULT_BUSINESS_CATEGORIES: readonly BusinessCategoryView[] = [
     titleTemplate: '{{category}} {{name}} en {{city}}',
     descriptionTemplate: 'Agenda tu cita en {{name}}, taller en {{city}}, {{country}}. Elige el servicio y el horario en línea.',
     sortOrder: 40,
+    active: true,
+  },
+  {
+    code: 'sports_venue',
+    name: 'Recintos deportivos',
+    titleTemplate: '{{name}}: alquiler de canchas en {{city}}',
+    descriptionTemplate: 'Reserva tu cancha en {{name}}, recinto deportivo en {{city}}, {{country}}: fútbol, pádel y más. Elige la cancha, el día y la hora en línea.',
+    sortOrder: 50,
+    active: true,
+  },
+  {
+    code: 'gaming',
+    name: 'Juegos',
+    titleTemplate: '{{name}}: renta de consolas y videojuegos en {{city}}',
+    descriptionTemplate: 'Reserva tu consola en {{name}}, en {{city}}, {{country}}: alquiler de consolas y videojuegos por hora. Elige tu horario en línea.',
+    sortOrder: 60,
     active: true,
   },
   {
