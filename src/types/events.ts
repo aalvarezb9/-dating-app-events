@@ -59,6 +59,11 @@ export enum DomainEventType {
   PAYMENT_PROOF_UPLOADED = 'PAYMENT_PROOF_UPLOADED',  // Bank-transfer proof uploaded for an appointment (consumed by business-owner)
   PAYMENT_PROOF_REJECTED = 'PAYMENT_PROOF_REJECTED',  // Business owner rejected the bank-transfer proof
 
+  // Online payments (backend-dating-payments, through a provider such as n1co). The money goes straight to the account of the business
+  PAYMENT_CAPTURED = 'PAYMENT_CAPTURED',                     // The provider confirmed the payment of an appointment (schedule confirms it)
+  PAYMENT_REFUND_REQUESTED = 'PAYMENT_REFUND_REQUESTED',     // schedule asks to give an online payment back in full (cancelled appointment, or a payment that arrived after the reservation expired)
+  PAYMENT_REFUND_COMPLETED = 'PAYMENT_REFUND_COMPLETED',     // The provider gave it back (schedule marks the payment as refunded)
+
   // Reservation Events
   RESERVATION_EXPIRATION_CHECK = 'RESERVATION_EXPIRATION_CHECK',   // NEW: Delayed job to check expiration
   APPOINTMENT_RESERVATION_EXPIRED = 'APPOINTMENT_RESERVATION_EXPIRED', // NEW: Reservation expired without payment
