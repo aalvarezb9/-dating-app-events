@@ -26,13 +26,21 @@ export type ConfigureApp = (app: INestApplication, runtime?: HttpRuntime) => voi
 
 type LambdaHandler = (event: unknown, context: unknown) => Promise<unknown>;
 
-export function createHttpHandler(appModule: Type<unknown>, configure?: ConfigureApp): LambdaHandler {
+export interface HttpHandlerOptions {
+  /**
+   * Keep the exact bytes of the body (`req.rawBody`): a webhook is signed over them, and a parsed-and-printed body is another body. Only the services that verify a signature ask
+   * for it (payments); the same option goes to `NestFactory.create` in their `main.ts`.
+   */
+  rawBody?: boolean;
+}
+
+export function createHttpHandler(appModule: Type<unknown>, configure?: ConfigureApp, options: HttpHandlerOptions = {}): LambdaHandler {
   let handler: Promise<LambdaHandler> | undefined;
 
   const boot = async (): Promise<LambdaHandler> => {
     RuntimeInfo.markServerless(); // before Nest starts: the startup tasks of the services read it
     await loadSecrets(); // the secrets of Secrets Manager (SECRETS_IDS) become variables before the configuration is read
-    const app = await NestFactory.create(appModule, { logger: ['error', 'warn'] });
+    const app = await NestFactory.create(appModule, { logger: ['error', 'warn'], ...(options.rawBody ? { rawBody: true } : {}) });
     await configure?.(app, { lambda: true });
     await app.init();
 

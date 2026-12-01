@@ -23,6 +23,21 @@ export interface PaymentCapturedData {
   capturedAt: string;
 }
 
+/** PAYMENT_WEBHOOK_RECEIVED: a call of the provider whose signature was verified for this business. The service asks the provider what happened (the source of truth) and does not trust the body. */
+export interface PaymentWebhookReceivedData {
+  tenantId: string;
+  connectionId: string;
+  providerKey: string;
+  /** Repeats of one delivery carry the same id */
+  deliveryId: string;
+  /** What the provider calls the event (`order.paid`...): only for the logs */
+  type: string;
+  /** The order it is about, when the delivery names one */
+  providerOrderId: string | null;
+  /** Our reference (the id of the payment attempt), when the delivery names it */
+  reference: string | null;
+}
+
 /** PAYMENT_REFUND_REQUESTED: give the whole payment back. The provider decides whether it proceeds. */
 export interface PaymentRefundRequestedData {
   tenantId: string;

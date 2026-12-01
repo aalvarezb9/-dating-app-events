@@ -4,6 +4,8 @@
  *
  * - `sch.appointmentRequest`: FIFO, because two requests for the same slot must be decided in the order they arrived.
  * - `sch.reservationExpiry`: a message held back (SQS `DelaySeconds`) until the payment window of a reservation ends; SNS cannot delay.
+ * - `pay.webhook`: what a payment provider calls back (the webhook of n1co). The public route only checks the signature and puts the delivery here, so the provider is
+ *   answered at once and the work (ask the provider, tell schedule) is retried by the queue; it is a command to the service itself, not a fact to announce.
  *
  * The owner is the service that consumes the queue and creates it (its `serverless.yml`); everybody else sends through the
  * client of that service (`ScheduleQueueClient`), never by the name.
@@ -20,6 +22,7 @@ export interface QueueSpec {
 export const QUEUES = {
   'sch.appointmentRequest': { owner: 'sch', fifo: true },
   'sch.reservationExpiry': { owner: 'sch', maxDelaySeconds: 900 },
+  'pay.webhook': { owner: 'pay' },
 } as const satisfies Record<string, QueueSpec>;
 
 export type QueueRef = keyof typeof QUEUES;

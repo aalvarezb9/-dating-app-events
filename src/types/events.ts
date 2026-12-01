@@ -63,6 +63,7 @@ export enum DomainEventType {
   PAYMENT_CAPTURED = 'PAYMENT_CAPTURED',                     // The provider confirmed the payment of an appointment (schedule confirms it)
   PAYMENT_REFUND_REQUESTED = 'PAYMENT_REFUND_REQUESTED',     // schedule asks to give an online payment back in full (cancelled appointment, or a payment that arrived after the reservation expired)
   PAYMENT_REFUND_COMPLETED = 'PAYMENT_REFUND_COMPLETED',     // The provider gave it back (schedule marks the payment as refunded)
+  PAYMENT_WEBHOOK_RECEIVED = 'PAYMENT_WEBHOOK_RECEIVED',     // A verified call of the payment provider, on the queue `pay.webhook` of payments (a command to itself, not a fact)
 
   // Reservation Events
   RESERVATION_EXPIRATION_CHECK = 'RESERVATION_EXPIRATION_CHECK',   // NEW: Delayed job to check expiration

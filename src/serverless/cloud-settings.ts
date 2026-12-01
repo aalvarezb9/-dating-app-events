@@ -45,6 +45,8 @@ export interface CloudSettings {
   adminSaasServiceUrl?: string;
   /** The payments service, which user asks for the page where an appointment is paid by card */
   paymentsServiceUrl?: string;
+  /** The KMS key (ARN) that encrypts the credentials of the businesses of the payments service (`deploy/stack`): the service asks KMS for a data key per value (envelope encryption) */
+  paymentsKmsKeyArn?: unknown;
   /** The public address of the API (`https://api.<BASE_DOMAIN>`, CloudFront in front of the edge): where a provider calls back (the webhook of the payments service) */
   publicApiUrl?: string;
   /** `BASE_DOMAIN` of the functions (the public page of a business is `<subdomain>.<BASE_DOMAIN>`; `SharedConfigService.app` requires it): the same value the addresses above derive from */
@@ -101,6 +103,7 @@ export function cloudSettings(stage: string): CloudSettings {
     scheduleServiceUrl: serviceUrl('schedule'),
     adminSaasServiceUrl: serviceUrl('admin-saas'),
     paymentsServiceUrl: serviceUrl('payments'),
+    paymentsKmsKeyArn: imported('payments-kms-key-arn'),
     publicApiUrl: `https://api.${baseDomain}`,
   };
 }
