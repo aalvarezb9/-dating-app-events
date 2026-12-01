@@ -147,6 +147,8 @@ export interface BusinessProfileContract extends ProjectionPayload {
   subdomain: string | null;
   /** Business type chosen at registration (plain id, no cross-service foreign key) */
   businessTypeId: string | null;
+  /** The kind of business, as the CODE of its category (`barbershop`, `sports_venue`…): what the public page writes its text and its structured data from. Optional so older publishers keep working */
+  businessType?: string | null;
   /** IANA time zone in which business hours and service windows are read; null = platform default */
   timezone: string | null;
   businessHours: WeeklyHoursContract | null;
