@@ -11,7 +11,8 @@
  * arbiter of slot availability.
  */
 
-export type PaymentMethodContract = 'cash' | 'bank_transfer';
+/** How a booking is paid: at the business, by transfer (a proof the owner verifies) or by card with the n1co account of the business (backend-dating-payments) */
+export type PaymentMethodContract = 'cash' | 'bank_transfer' | 'n1co';
 
 export interface CustomerContactInfoContract {
   name: string;
