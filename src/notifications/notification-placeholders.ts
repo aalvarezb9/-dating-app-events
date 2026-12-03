@@ -48,6 +48,7 @@ export const NOTIFICATION_TEMPLATE_INFO: Record<NotificationTemplateKey, { label
   BUSINESS_REJECTED: { label: 'Solicitud de negocio rechazada', description: 'La plataforma rechazó la solicitud; lleva el motivo.' },
   BUSINESS_SUSPENDED: { label: 'Negocio suspendido', description: 'Se suspendió el negocio y se cerraron sus sesiones.' },
   BUSINESS_REACTIVATED: { label: 'Negocio reactivado', description: 'Un negocio suspendido volvió a estar activo.' },
+  SUBSCRIPTION_PAYMENT_FAILED: { label: 'Cobro del plan fallido', description: 'No se pudo cobrar la mensualidad del plan: el dueño tiene unos días de gracia para pagar antes de que se suspenda el negocio.' },
 };
 
 // ---------------------------------------------------------------------------------------------------- the pieces
@@ -231,6 +232,13 @@ export const NOTIFICATION_PLACEHOLDERS: Record<NotificationTemplateKey, readonly
     reason(true, 'El motivo de la suspensión, si lo hay.'),
   ],
   BUSINESS_REACTIVATED: [greetingName, person('ownerName', 'Nombre del dueño', 'El nombre del dueño del negocio.'), businessName(true)],
+  SUBSCRIPTION_PAYMENT_FAILED: [
+    greetingName,
+    person('ownerName', 'Nombre del dueño', 'El nombre del dueño del negocio.'),
+    { name: 'planName', label: 'Nombre del plan', description: 'El plan que no se pudo cobrar.', example: 'Pro', group: 'account', kind: 'text', required: true },
+    { name: 'graceDays', label: 'Días de gracia', description: 'Cuántos días tiene para pagar antes de que se suspenda el negocio.', example: 5, group: 'account', kind: 'number', required: true },
+    link('Enlace para pagar', 'La página de pago de la mensualidad; puede no haberlo (entonces se le pide actualizar su tarjeta).', false),
+  ],
 };
 
 // ---------------------------------------------------------------------------------------------------- the context of a template

@@ -111,6 +111,9 @@ export interface NotificationTemplateCatalog {
 
   /** A suspended business is active again */
   BUSINESS_REACTIVATED: { ownerName?: string; businessName?: string };
+
+  /** The monthly charge of the plan failed: the owner has `graceDays` days to pay, with `link` (the payment page) when there is one */
+  SUBSCRIPTION_PAYMENT_FAILED: { ownerName?: string; planName: string; graceDays: number; link?: string };
 }
 
 export type NotificationTemplateKey = keyof NotificationTemplateCatalog;
@@ -136,4 +139,5 @@ export const NOTIFICATION_TEMPLATE_KEYS: readonly NotificationTemplateKey[] = [
   'BUSINESS_REJECTED',
   'BUSINESS_SUSPENDED',
   'BUSINESS_REACTIVATED',
+  'SUBSCRIPTION_PAYMENT_FAILED',
 ];
