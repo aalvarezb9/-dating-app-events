@@ -78,6 +78,8 @@ export enum DomainEventType {
   SUBSCRIPTION_CREATED = 'SUBSCRIPTION_CREATED',
   SUBSCRIPTION_RENEWED = 'SUBSCRIPTION_RENEWED',
   SUBSCRIPTION_CANCELLED = 'SUBSCRIPTION_CANCELLED',
+  SUBSCRIPTION_RENEWAL_DUE = 'SUBSCRIPTION_RENEWAL_DUE',     // Monthly billing pass asks payments to charge the next cycle
+  SUBSCRIPTION_PAYMENT_FAILED = 'SUBSCRIPTION_PAYMENT_FAILED',
 
   // Notification commands (one topic per channel; see notifications/notification.contract.ts).
   // They are ORDERS ("send this"), not facts: the emitter decides the content, notifications delivers it.

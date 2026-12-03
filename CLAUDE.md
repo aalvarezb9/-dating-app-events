@@ -67,6 +67,7 @@ npm test          # jest
 | Que un log no muestre contraseñas/cuentas | `redactSensitive` | `common/utils/redact.ts` |
 | Proteger un endpoint | `@Roles`, `@Public`, `@CrossTenant` + guards | `common/decorators/`, `common/guards/` |
 | Validar monedas | `VALID_CURRENCIES`, `isValidCurrency` | `common/constants/currencies.ts` |
+| Contratos de planes públicos, vista previa de cupones, cobro mensual (`SUBSCRIPTION_RENEWAL_DUE`) y ticket firmado de pago inicial | `PublicPlanView`, `PromoCodePreviewView`, `SubscriptionRenewalDueData`, `signSubscriptionCheckoutToken`, `verifySubscriptionCheckoutToken` | `contracts/subscription-billing.contract.ts` |
 
 Si lo que necesitas **no** está en la tabla y lo usarán ≥ 2 servicios, va en esta librería; si es de un solo servicio, va en el servicio.
 

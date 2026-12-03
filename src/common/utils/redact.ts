@@ -1,7 +1,7 @@
 export const REDACTED = '[REDACTED]';
 
 /** Short names that must match exactly (a substring match would hit e.g. "classname") */
-const EXACT_SENSITIVE_KEYS = new Set(['ssn', 'iban', 'cvv', 'cvc', 'pin', 'otp']);
+const EXACT_SENSITIVE_KEYS = new Set(['ssn', 'iban', 'cvv', 'cvc', 'pin', 'otp', 'pan']);
 
 /** Substrings of the normalized key (lowercase, only letters and digits) */
 const SENSITIVE_KEY_PARTS = [
@@ -15,6 +15,13 @@ const SENSITIVE_KEY_PARTS = [
   'accountnumber',
   'routingnumber',
   'cardnumber',
+  'cardholder',
+  'securitycode',
+  'expirationmonth',
+  'expirationyear',
+  'expmonth',
+  'expyear',
+  'checkoutkey',
   'taxid',
   'identitynumber',
 ];
@@ -59,7 +66,12 @@ const redact = (value: unknown, depth: number, seen: WeakSet<object>): unknown =
 
   const result: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    result[key] = isSensitiveKey(key) ? REDACTED : redact(child, depth + 1, seen);
+    const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (isSensitiveKey(key) || (normalized === 'card' && child !== null && typeof child === 'object')) {
+      result[key] = REDACTED;
+    } else {
+      result[key] = redact(child, depth + 1, seen);
+    }
   }
   return result;
 };
