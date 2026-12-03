@@ -1,4 +1,4 @@
-import { applyDecorators, CanActivate, ExecutionContext, Inject, Injectable, SetMetadata, Type, UseGuards } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Inject, Injectable, Type, UseGuards } from '@nestjs/common';
 import { ModuleRef, Reflector } from '@nestjs/core';
 import { EntitlementKey, EntitlementsGate, TenantEntitlementsView } from './entitlements.contract';
 
@@ -25,7 +25,21 @@ interface PlanRule extends PlanRuleOptions {
   quantity?: { key: EntitlementKey; counter: Type<PlanUsageCounter> };
 }
 
-const PLAN_RULE = 'planRule';
+const PLAN_RULES = 'planRules';
+/** Where Nest keeps the guards of a route (`@UseGuards`) */
+const GUARDS_METADATA = '__guards__';
+
+/** Adds a rule to the route (a route may have several: a branch needs room for one more and, with a manager, the feature) and the guard that applies them, once */
+function addRule(rule: PlanRule): MethodDecorator {
+  return (target, propertyKey, descriptor) => {
+    const handler = descriptor.value as object;
+    Reflect.defineMetadata(PLAN_RULES, [...(Reflect.getMetadata(PLAN_RULES, handler) ?? []), rule], handler);
+    const guards: unknown[] = Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+    if (!guards.includes(PlanGuard)) {
+      UseGuards(PlanGuard)(target, propertyKey, descriptor);
+    }
+  };
+}
 
 /**
  * Enforces the plan of the business on a route. Before the handler runs, `PlanGuard` asks the `EntitlementsGate`:
@@ -34,11 +48,9 @@ const PLAN_RULE = 'planRule';
  *   is a soft limit: it lets the unit happen and the extra is billed with the next charge.
  * The guard comes with the decorator: nothing else to register. It runs after the guards of the app (token, roles), so the tenant is known.
  */
-export const PlanFeature = (key: EntitlementKey, options: PlanRuleOptions = {}) =>
-  applyDecorators(SetMetadata(PLAN_RULE, { feature: key, ...options } satisfies PlanRule), UseGuards(PlanGuard));
+export const PlanFeature = (key: EntitlementKey, options: PlanRuleOptions = {}): MethodDecorator => addRule({ feature: key, ...options });
 
-export const PlanLimit = (key: EntitlementKey, counter: Type<PlanUsageCounter>, options: PlanRuleOptions = {}) =>
-  applyDecorators(SetMetadata(PLAN_RULE, { quantity: { key, counter }, ...options } satisfies PlanRule), UseGuards(PlanGuard));
+export const PlanLimit = (key: EntitlementKey, counter: Type<PlanUsageCounter>, options: PlanRuleOptions = {}): MethodDecorator => addRule({ quantity: { key, counter }, ...options });
 
 @Injectable()
 export class PlanGuard implements CanActivate {
@@ -49,25 +61,27 @@ export class PlanGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const rule = this.reflector.get<PlanRule | undefined>(PLAN_RULE, context.getHandler());
-    if (!rule) {
+    const rules = this.reflector.get<PlanRule[] | undefined>(PLAN_RULES, context.getHandler());
+    if (!rules?.length) {
       return true;
     }
     const request = context.switchToHttp().getRequest();
-    if (rule.when && !rule.when(request)) {
-      return true;
-    }
-    const tenantId = (rule.tenant ? rule.tenant(request) : request.user?.tenantId) as string | undefined;
-    if (!tenantId) {
-      // No business to ask about: another guard owns that failure (the token, the roles)
-      return true;
-    }
-    if (rule.feature) {
-      await this.gate.assertIncluded(tenantId, rule.feature);
-    }
-    if (rule.quantity) {
-      const counter = this.modules.get(rule.quantity.counter, { strict: false });
-      await this.gate.assertCanAdd(tenantId, rule.quantity.key, await counter.count(tenantId, request, await this.gate.get(tenantId)));
+    for (const rule of rules) {
+      if (rule.when && !rule.when(request)) {
+        continue;
+      }
+      const tenantId = (rule.tenant ? rule.tenant(request) : request.user?.tenantId) as string | undefined;
+      if (!tenantId) {
+        // No business to ask about: another guard owns that failure (the token, the roles)
+        continue;
+      }
+      if (rule.feature) {
+        await this.gate.assertIncluded(tenantId, rule.feature);
+      }
+      if (rule.quantity) {
+        const counter = this.modules.get(rule.quantity.counter, { strict: false });
+        await this.gate.assertCanAdd(tenantId, rule.quantity.key, await counter.count(tenantId, request, await this.gate.get(tenantId)));
+      }
     }
     return true;
   }
