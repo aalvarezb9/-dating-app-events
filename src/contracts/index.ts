@@ -7,6 +7,7 @@ export * from './appointment-reminder.contract';
 export * from './online-payment.contract';
 export * from './subscription-billing.contract';
 export * from './entitlements.contract';
+export * from './plan.guard';
 export * from './event-builders';
 export * from './queues';
 export * from './event-routes';
