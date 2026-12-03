@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { redactUrl } from '../utils/redact';
+import { exceptionDetails } from '../utils/exception-details';
 import { readRequestId } from '../utils/request-trace';
 
 /**
@@ -50,6 +51,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       statusCode: status,
       message,
       error: exception.name,
+      ...exceptionDetails(exceptionResponse),
       timestamp: new Date().toISOString(),
     });
   }
