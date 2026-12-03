@@ -82,8 +82,9 @@ export class PlanGuard implements CanActivate {
         await this.gate.assertIncluded(tenantId, rule.feature);
       }
       if (rule.quantity) {
+        // The counter is a query: the gate only calls it when the answer depends on it (a firm limit with room), never for an unlimited or priced-extra quantity
         const counter = this.modules.get(rule.quantity.counter, { strict: false });
-        await this.gate.assertCanAdd(tenantId, rule.quantity.key, await counter.count(tenantId, request, await this.gate.get(tenantId)));
+        await this.gate.assertCanAdd(tenantId, rule.quantity.key, (view) => counter.count(tenantId, request, view));
       }
     }
     return true;

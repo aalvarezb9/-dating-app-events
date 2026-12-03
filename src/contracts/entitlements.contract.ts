@@ -63,6 +63,25 @@ export function quantityVerdict(view: TenantEntitlementsView, key: EntitlementKe
   return capability.extraUnitPrice != null && Number(capability.extraUnitPrice) > 0 ? { allowed: true, extra: true } : { allowed: false, limit };
 }
 
+/**
+ * The answer when counting is not needed, or null when it is. Counting is a query, so it is only done when the answer depends on it: an UNLIMITED quantity and a SOFT one (the extra unit has a
+ * price: it is allowed and billed, whatever the count) always say yes, and a quantity the plan does not have, or has with zero units and no extras, always says no. Only a firm limit with
+ * room to count needs `current`.
+ */
+export function quantityVerdictWithoutCount(view: TenantEntitlementsView, key: EntitlementKey): QuantityVerdict | null {
+  const capability = view.capabilities.find((candidate) => candidate.key === key);
+  if (!capability || capability.kind !== 'quantity') {
+    return { allowed: false, limit: 0 };
+  }
+  if (capability.unlimited) {
+    return { allowed: true, extra: false };
+  }
+  if (capability.extraUnitPrice != null && Number(capability.extraUnitPrice) > 0) {
+    return { allowed: true, extra: false };
+  }
+  return Number(capability.value ?? 0) <= 0 ? { allowed: false, limit: 0 } : null;
+}
+
 export function isToggleEnabled(view: TenantEntitlementsView, key: EntitlementKey): boolean {
   const capability = view.capabilities.find((candidate) => candidate.key === key);
   return capability?.kind === 'toggle' && capability.enabled === true;
@@ -106,9 +125,14 @@ export class EntitlementsGate {
     return this.usable(view);
   }
 
-  /** Lets one more unit happen or throws. Returns whether it goes over the plan (and will be billed as extra) */
-  async assertCanAdd(tenantId: string, key: EntitlementKey, current: number): Promise<{ extra: boolean }> {
-    const verdict = quantityVerdict(await this.get(tenantId), key, current);
+  /**
+   * Lets one more unit happen or throws. `current` is how many there are now, or a function that counts them: it is called ONLY when the answer depends on the count (a firm limit with
+   * room), so a plan with unlimited or priced-extra units never pays for the query. Returns whether it goes over the plan (and will be billed as extra: not known without counting, so
+   * `false` there; the renewal counts what was used).
+   */
+  async assertCanAdd(tenantId: string, key: EntitlementKey, current: number | ((view: TenantEntitlementsView) => Promise<number>)): Promise<{ extra: boolean }> {
+    const view = await this.get(tenantId);
+    const verdict = quantityVerdictWithoutCount(view, key) ?? quantityVerdict(view, key, typeof current === 'number' ? current : await current(view));
     if (!verdict.allowed) {
       throw new ConflictException({ message: ENTITLEMENT_ERRORS.LIMIT_REACHED, capability: key, limit: verdict.limit });
     }
