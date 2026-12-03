@@ -1,13 +1,16 @@
 import { applyDecorators, CanActivate, ExecutionContext, Inject, Injectable, SetMetadata, Type, UseGuards } from '@nestjs/common';
 import { ModuleRef, Reflector } from '@nestjs/core';
-import { EntitlementKey, EntitlementsGate } from './entitlements.contract';
+import { EntitlementKey, EntitlementsGate, TenantEntitlementsView } from './entitlements.contract';
 
 /** The `EntitlementsGate` of the service: each service provides it with this token (its client to `admin-saas` builds it) */
 export const ENTITLEMENTS_GATE = 'ENTITLEMENTS_GATE';
 
-/** Counts what the business has of a limited quantity right now (branches, team members…). A provider of the service; `PlanLimit` names its class */
+/**
+ * Counts what the business has of a limited quantity right now (branches, team members…). A provider of the service; `PlanLimit` names its class. `plan` is what the plan allows now
+ * (a quota "per month" counts from `plan.periodStart`).
+ */
 export interface PlanUsageCounter {
-  count(tenantId: string, request: any): Promise<number>;
+  count(tenantId: string, request: any, plan: TenantEntitlementsView): Promise<number>;
 }
 
 export interface PlanRuleOptions {
@@ -64,7 +67,7 @@ export class PlanGuard implements CanActivate {
     }
     if (rule.quantity) {
       const counter = this.modules.get(rule.quantity.counter, { strict: false });
-      await this.gate.assertCanAdd(tenantId, rule.quantity.key, await counter.count(tenantId, request));
+      await this.gate.assertCanAdd(tenantId, rule.quantity.key, await counter.count(tenantId, request, await this.gate.get(tenantId)));
     }
     return true;
   }
