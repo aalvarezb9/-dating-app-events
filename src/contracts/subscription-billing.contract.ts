@@ -12,6 +12,11 @@ export interface PublicPlanCapabilityView {
   unlimited?: boolean;
   value?: number | null;
   extraUnitPrice?: number | null;
+  /** The texts a visitor reads, set by the catalog of `admin-saas` so no screen has a list of capabilities of its own: a toggle's name, and for a quantity how it reads (`{n}` is the number) */
+  publicLabel?: string;
+  publicOne?: string;
+  publicMany?: string;
+  publicUnlimited?: string;
 }
 
 /** A plan offered on the landing page and during business sign-up */
