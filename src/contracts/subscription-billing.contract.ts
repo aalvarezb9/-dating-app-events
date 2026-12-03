@@ -12,6 +12,8 @@ export interface PublicPlanCapabilityView {
   unlimited?: boolean;
   value?: number | null;
   extraUnitPrice?: number | null;
+  /** The owner has to confirm each extra unit (and its price) before creating it: the unit is paid when confirmed, not found out at the renewal */
+  confirmExtra?: boolean;
   /** The texts a visitor reads, set by the catalog of `admin-saas` so no screen has a list of capabilities of its own: a toggle's name, and for a quantity how it reads (`{n}` is the number) */
   publicLabel?: string;
   publicOne?: string;
