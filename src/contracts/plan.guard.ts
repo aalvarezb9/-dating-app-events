@@ -16,8 +16,11 @@ export interface PlanUsageCounter {
 export interface PlanRuleOptions {
   /** Where the business is in the request. By default the one of the user of the token; an internal route (API key) says it: `(request) => request.body.tenantId` */
   tenant?: (request: any) => string | undefined;
-  /** The rule applies only to some requests (group sessions only when the service has more than one seat): `(request) => request.body.capacity > 1` */
-  when?: (request: any) => boolean;
+  /**
+   * The rule applies only to some requests (group sessions only when the service has more than one seat): `(request) => request.body.capacity > 1`. It may look at the database through
+   * `modules.get(Repository, { strict: false })` (a service that already is a group session may be edited whatever the plan says).
+   */
+  when?: (request: any, modules: ModuleRef) => boolean | Promise<boolean>;
 }
 
 interface PlanRule extends PlanRuleOptions {
@@ -67,7 +70,7 @@ export class PlanGuard implements CanActivate {
     }
     const request = context.switchToHttp().getRequest();
     for (const rule of rules) {
-      if (rule.when && !rule.when(request)) {
+      if (rule.when && !(await rule.when(request, this.modules))) {
         continue;
       }
       const tenantId = (rule.tenant ? rule.tenant(request) : request.user?.tenantId) as string | undefined;
