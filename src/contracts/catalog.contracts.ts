@@ -8,6 +8,7 @@
  * Rules: only ADD fields (never rename/remove); a breaking change is published as a new
  * event type next to the old one until every consumer migrates.
  */
+import type { FaqEntry, SocialLinks } from '../common/utils/business-presence';
 
 /** Base of every *_UPSERTED / *_DELETED payload (`event.data`) */
 export interface ProjectionPayload {
@@ -160,6 +161,10 @@ export interface BusinessProfileContract extends ProjectionPayload {
   subscriptionStatus: string | null;
   /** Minutes a person needs to go from one branch to another: the least between two appointments at different branches (0 = no gap); optional so older publishers keep working */
   branchTravelMinutes?: number;
+  /** The links of the business to its social networks (the public page shows them); optional so older publishers keep working */
+  socialLinks?: SocialLinks | null;
+  /** The frequently asked questions the owner answered (the public page and its structured data show them); optional so older publishers keep working */
+  faqs?: FaqEntry[] | null;
 }
 
 /** LANDING_PAGE_UPSERTED: cache invalidation only (consumers fetch the document by key) */
