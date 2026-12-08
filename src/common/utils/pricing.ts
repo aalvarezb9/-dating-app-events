@@ -2,6 +2,9 @@
  * What a booking costs: the base price of the service (at its branch), the price rule of the time it starts in (a different price or a surcharge from certain
  * hours: the lights of a court after 6 PM) and the extras the customer chose (a ball for a court). One pure function, used by `user` to quote and to announce the
  * request and by `schedule` (the arbiter) to compute it again from its own copy of the catalog: both must agree to the cent.
+ *
+ * Cost: bounded by the limits of a service (10 extras, 10 rules, 10 of each extra), not by anything that grows with the data: one pass over the rules until one covers the
+ * start, and the extras go through a map built once.
  */
 
 export type PriceRuleDay = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
@@ -10,14 +13,20 @@ export type PriceRuleDay = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'fr
 export interface ServiceExtra {
   id: string;
   name: string;
+  /** The price of ONE */
   price: number;
   /** An inactive extra is kept (past appointments carry their own copy) but cannot be chosen */
   isActive?: boolean;
+  /** How many of it one booking can take (two balls); absent = 1 */
+  maxQuantity?: number;
 }
 
 /**
  * A price by time band. It applies when the booking STARTS inside it (`from` inclusive, `to` exclusive, local time of the business; `to` may be '24:00')
  * on one of its days. `price` replaces the base price; `surcharge` is added to it. Exactly one of them is set.
+ *
+ * Where a branch charges its own price (not the one of the service) a `price` rule keeps its INTENT, not its amount: the branch takes the same difference the rule
+ * makes over the price of the service (the lights add L 200 to the service, so they add L 200 to the branch too).
  */
 export interface PriceRule {
   id: string;
@@ -38,15 +47,19 @@ export interface PriceBreakdown {
   rule: { id: string; label: string | null; kind: 'price' | 'surcharge'; amount: number } | null;
   /** The base after the rule */
   adjustedBase: number;
-  extras: Array<{ id: string; name: string; price: number }>;
+  /** What was added: `price` is the price of one, `quantity` how many (absent in a breakdown saved before quantities existed: 1) */
+  extras: Array<{ id: string; name: string; price: number; quantity?: number }>;
   total: number;
 }
 
 export interface PriceBookingInput {
+  /** What the service costs where it is booked: the price of the branch, or the one of the service */
   basePrice: number;
+  /** The price of the service itself; given when it can differ from `basePrice` (a branch with its own price), so a `price` rule can keep its intent there */
+  serviceBasePrice?: number | null;
   rules?: PriceRule[] | null;
   extras?: ServiceExtra[] | null;
-  /** The extras the customer chose */
+  /** The extras the customer chose; an id repeated is a quantity (`['ball', 'ball']` = two) */
   extraIds?: string[] | null;
   /** The start of the booking */
   scheduledAt: Date;
@@ -85,7 +98,10 @@ export function ruleAt(rules: PriceRule[] | null | undefined, scheduledAt: Date,
   return rules.find((rule) => rule.days.includes(day) && minutes >= minutesOfClock(rule.from) && minutes < minutesOfClock(rule.to)) ?? null;
 }
 
-/** The price breakdown of a booking, and the extras that were asked for but the service does not offer (or no longer offers) */
+/**
+ * The price breakdown of a booking, and the extras that were asked for but cannot be given: the service does not offer them (or no longer does) or more of them than
+ * one booking can take (`maxQuantity`). An id is listed once however many times it is over the limit.
+ */
 export function priceBooking(input: PriceBookingInput): { breakdown: PriceBreakdown; unknownExtraIds: string[] } {
   const base = cents(input.basePrice);
   const rule = ruleAt(input.rules, input.scheduledAt, input.timeZone);
@@ -95,15 +111,39 @@ export function priceBooking(input: PriceBookingInput): { breakdown: PriceBreakd
   if (rule) {
     const kind = rule.price != null ? 'price' : 'surcharge';
     const amount = cents(kind === 'price' ? Number(rule.price) : Number(rule.surcharge ?? 0));
-    adjustedBase = cents(kind === 'price' ? amount : base + amount);
+    if (kind === 'surcharge') {
+      adjustedBase = cents(base + amount);
+    } else {
+      // A branch with its own price takes the difference the rule makes over the price of the service, not the absolute price of the rule
+      const own = input.serviceBasePrice != null && cents(input.serviceBasePrice) !== base;
+      adjustedBase = own ? cents(Math.max(0, base + (amount - cents(input.serviceBasePrice as number)))) : amount;
+    }
     applied = { id: rule.id, label: rule.label ?? null, kind, amount };
   }
 
-  const offered = (input.extras ?? []).filter((extra) => extra.isActive !== false);
-  const wanted = [...new Set(input.extraIds ?? [])];
-  const unknownExtraIds = wanted.filter((id) => !offered.some((extra) => extra.id === id));
-  const extras = offered.filter((extra) => wanted.includes(extra.id)).map((extra) => ({ id: extra.id, name: extra.name, price: cents(extra.price) }));
+  // How many of each the customer asked for, and what is on offer, each by id once
+  const asked = new Map<string, number>();
+  for (const id of input.extraIds ?? []) {
+    asked.set(id, (asked.get(id) ?? 0) + 1);
+  }
+  const offered = new Map<string, ServiceExtra>();
+  for (const extra of input.extras ?? []) {
+    if (extra.isActive !== false) {
+      offered.set(extra.id, extra);
+    }
+  }
 
-  const total = cents(adjustedBase + extras.reduce((sum, extra) => sum + extra.price, 0));
+  const unknownExtraIds: string[] = [];
+  const extras: PriceBreakdown['extras'] = [];
+  for (const [id, quantity] of asked) {
+    const extra = offered.get(id);
+    if (!extra || quantity > Math.max(1, extra.maxQuantity ?? 1)) {
+      unknownExtraIds.push(id);
+      continue;
+    }
+    extras.push({ id, name: extra.name, price: cents(extra.price), quantity });
+  }
+
+  const total = cents(adjustedBase + extras.reduce((sum, extra) => sum + extra.price * (extra.quantity ?? 1), 0));
   return { breakdown: { base, rule: applied, adjustedBase, extras, total }, unknownExtraIds };
 }
