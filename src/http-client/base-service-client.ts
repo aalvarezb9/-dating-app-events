@@ -132,14 +132,16 @@ export abstract class BaseServiceClient {
     return `${cleanBaseURL}/${cleanEndpoint}`;
   }
 
-  private toHttpException(status: number, message: string): HttpException {
+  /** `details` is what the other service sent besides its message (the prices of a move that changes the price, the limit of a plan): it goes on to the caller of THIS service as it came */
+  private toHttpException(status: number, message: string, details?: Record<string, unknown>): HttpException {
+    const body = details && typeof details === 'object' && Object.keys(details).length > 0 ? { message, ...details } : message;
     switch (status) {
-      case 400: return new BadRequestException(message);
-      case 401: return new UnauthorizedException(message);
-      case 403: return new ForbiddenException(message);
-      case 404: return new NotFoundException(message);
-      case 409: return new ConflictException(message);
-      default: return new HttpException(message, status);
+      case 400: return new BadRequestException(body);
+      case 401: return new UnauthorizedException(body);
+      case 403: return new ForbiddenException(body);
+      case 404: return new NotFoundException(body);
+      case 409: return new ConflictException(body);
+      default: return new HttpException(body, status);
     }
   }
 
@@ -155,7 +157,7 @@ export abstract class BaseServiceClient {
         `HTTP ${method} ${endpoint} failed with ${status}: ${JSON.stringify(data)}`,
       );
       // Keep the status the other service answered with, so the caller can tell a 404 from a failure
-      throw this.toHttpException(status, data?.message || `Service request failed with status ${status}`);
+      throw this.toHttpException(status, data?.message || `Service request failed with status ${status}`, data?.details);
     } else if (error.request) {
       // Request made but no response
       this.logger.error(`HTTP ${method} ${endpoint} - No response from service`);
