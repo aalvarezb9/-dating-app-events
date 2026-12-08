@@ -41,8 +41,13 @@ export interface AppointmentRequestCreatedData {
   scheduledAt: string;
   scheduledEndAt: string;
   durationMinutes: number;
-  /** Copied from the service at request time */
+  /**
+   * What the emitter quoted: the price of the service at that time (and branch), the rule of the time band and the extras chosen. The arbiter does not trust it: it
+   * computes the price again from its own copy of the catalog and refuses the request when the two differ.
+   */
   price: number;
+  /** The extras of the service the customer chose; absent = none (an emitter from before them) */
+  extraIds?: string[];
   currency: string;
   paymentMethod: PaymentMethodContract;
   customerNotes: string | null;

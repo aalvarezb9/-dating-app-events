@@ -9,6 +9,7 @@
  * event type next to the old one until every consumer migrates.
  */
 import type { FaqEntry, SocialLinks } from '../common/utils/business-presence';
+import type { PriceRule, ServiceExtra } from '../common/utils/pricing';
 
 /** Base of every *_UPSERTED / *_DELETED payload (`event.data`) */
 export interface ProjectionPayload {
@@ -66,6 +67,10 @@ export interface ServiceContract extends ProjectionPayload {
    * working: a copy without it means true.
    */
   allowsTeamChoice?: boolean;
+  /** Extras the customer can add (a ball for a court); absent = none */
+  extras?: ServiceExtra[];
+  /** Prices by time band (the lights of a court after 6 PM); absent = the price is always the same */
+  priceRules?: PriceRule[];
 }
 
 /** TEAM_MEMBER_UPSERTED / TEAM_MEMBER_DELETED */
