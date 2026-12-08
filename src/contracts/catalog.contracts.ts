@@ -60,6 +60,12 @@ export interface ServiceContract extends ProjectionPayload {
    * a copy without it means 1.
    */
   capacity?: number;
+  /**
+   * Whether the customer chooses who attends (the person asks "with whom"). false = the service is its own resource (a court, a room):
+   * nobody is asked and its agenda is the service's own, so two such services never block each other. Optional so older publishers keep
+   * working: a copy without it means true.
+   */
+  allowsTeamChoice?: boolean;
 }
 
 /** TEAM_MEMBER_UPSERTED / TEAM_MEMBER_DELETED */
