@@ -99,6 +99,13 @@ const timezone: PlaceholderSpec = {
   group: 'appointment',
   kind: 'text',
 };
+/** What the price of the appointment says (text already written in the currency of the service): each one only when there is something to say, so use it inside `{{#if …}}` */
+const priceSpecs: PlaceholderSpec[] = [
+  { name: 'priceBand', label: 'Precio: franja horaria', description: 'La franja de precio que aplicó, en una línea. Solo hay si el servicio tiene franjas y la cita cae en una.', example: 'Con luz: L 1,000.00', group: 'appointment', kind: 'text', optional: true },
+  { name: 'priceExtras', label: 'Precio: extras', description: 'Los extras que eligió la persona, en una línea con su cantidad y su monto. Solo hay si eligió alguno.', example: 'Balón × 2: L 100.00', group: 'appointment', kind: 'text', optional: true },
+  { name: 'priceTaxes', label: 'Precio: impuestos', description: 'Los impuestos del negocio, en una línea con su porcentaje y su monto. Solo hay si el negocio tiene.', example: 'ISV 15%: L 157.50', group: 'appointment', kind: 'text', optional: true },
+  { name: 'priceTotal', label: 'Precio: total', description: 'Lo que cuesta la cita con sus impuestos. Solo hay si el negocio muestra precios y la cita tiene su desglose.', example: 'L 1,207.50', group: 'appointment', kind: 'text', optional: true },
+];
 const link = (label: string, description: string, required: boolean): PlaceholderSpec => ({
   name: 'link',
   label,
@@ -153,6 +160,7 @@ export const NOTIFICATION_PLACEHOLDERS: Record<NotificationTemplateKey, readonly
     ...moment('startsAt', 'La cita', 'appointment'),
     timezone,
     link('Enlace personal de la cita', 'Para ver, mover, cancelar o pagar la cita. Es personal: lleva su token.', true),
+    ...priceSpecs,
   ],
   APPOINTMENT_CONFIRMED: [
     greetingName,
@@ -164,6 +172,7 @@ export const NOTIFICATION_PLACEHOLDERS: Record<NotificationTemplateKey, readonly
     ...moment('startsAt', 'La cita', 'appointment'),
     timezone,
     link('Enlace de la cita', 'Para ver o modificar la cita (no siempre hay).', false),
+    ...priceSpecs,
   ],
   APPOINTMENT_CANCELLED: [
     greetingName,
@@ -191,6 +200,7 @@ export const NOTIFICATION_PLACEHOLDERS: Record<NotificationTemplateKey, readonly
     ...moment('startsAt', 'Ahora', 'appointment'),
     timezone,
     link('Enlace de la cita', 'Para ver la cita (no siempre hay).', false),
+    ...priceSpecs,
   ],
   APPOINTMENT_REMINDER: [
     greetingName,
@@ -202,6 +212,7 @@ export const NOTIFICATION_PLACEHOLDERS: Record<NotificationTemplateKey, readonly
     ...moment('startsAt', 'La cita', 'appointment'),
     timezone,
     link('Enlace de la cita', 'Para ver, mover o cancelar la cita (no siempre hay).', false),
+    ...priceSpecs,
   ],
   PAYMENT_PROOF_REJECTED: [
     greetingName,

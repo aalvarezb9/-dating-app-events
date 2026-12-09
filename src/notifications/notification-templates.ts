@@ -8,6 +8,21 @@
  * To add a template: add its key and data here, write `templates/<locale>/<KEY>.hbs` in
  * backend-dating-notifications (a test fails if a key has no file), and emit it.
  */
+/**
+ * What the price of an appointment says in an email, already written as text in the currency of the service (a template cannot call a function). Every one is optional: an
+ * appointment from before the breakdown, or of a business that shows no prices, has none, and the email says nothing about money.
+ */
+export interface AppointmentPriceText {
+  /** The time band that applied, as a line: "Con luz: L 1,000.00" (or "Con luz: + L 200.00" for a surcharge) */
+  priceBand?: string;
+  /** The extras chosen, as a line: "Balón × 2: L 100.00, Chalecos: L 30.00" */
+  priceExtras?: string;
+  /** The taxes, as a line: "ISV 15%: L 127.50, Turismo 4%: L 34.00" */
+  priceTaxes?: string;
+  /** What it costs, taxes included: "L 1,011.50" */
+  priceTotal?: string;
+}
+
 export interface NotificationTemplateCatalog {
   /** Confirm the email of a new account. `link` carries the token: mark it as sensitive. */
   EMAIL_VERIFICATION: { name?: string; link: string; expiresAt: string };
@@ -22,7 +37,7 @@ export interface NotificationTemplateCatalog {
   MANAGER_INVITATION: { name?: string; businessName: string; link: string; expiresAt: string };
 
   /** The personal link of an appointment (see it, move it, cancel it, pay it). `link` carries the token. */
-  APPOINTMENT_ACCESS_LINK: {
+  APPOINTMENT_ACCESS_LINK: AppointmentPriceText & {
     attendeeName?: string;
     businessName: string;
     /** The branch where it takes place and its address, written as a line (only for a business that has more than one branch) */
@@ -34,7 +49,7 @@ export interface NotificationTemplateCatalog {
     link: string;
   };
 
-  APPOINTMENT_CONFIRMED: {
+  APPOINTMENT_CONFIRMED: AppointmentPriceText & {
     attendeeName?: string;
     businessName: string;
     branchName?: string;
@@ -61,7 +76,7 @@ export interface NotificationTemplateCatalog {
     refundPercentage?: number;
   };
 
-  APPOINTMENT_RESCHEDULED: {
+  APPOINTMENT_RESCHEDULED: AppointmentPriceText & {
     attendeeName?: string;
     businessName: string;
     branchName?: string;
@@ -73,7 +88,7 @@ export interface NotificationTemplateCatalog {
     link?: string;
   };
 
-  APPOINTMENT_REMINDER: {
+  APPOINTMENT_REMINDER: AppointmentPriceText & {
     attendeeName?: string;
     businessName: string;
     branchName?: string;
