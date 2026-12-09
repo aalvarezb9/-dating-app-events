@@ -12,7 +12,7 @@
  * What the price of an appointment says in an email, already written as text in the currency of the service (a template cannot call a function). Every one is optional: an
  * appointment from before the breakdown, or of a business that shows no prices, has none, and the email says nothing about money.
  */
-export interface AppointmentPriceText {
+export type AppointmentPriceText = {
   /** The time band that applied, as a line: "Con luz: L 1,000.00" (or "Con luz: + L 200.00" for a surcharge) */
   priceBand?: string;
   /** The extras chosen, as a line: "Balón × 2: L 100.00, Chalecos: L 30.00" */
@@ -21,7 +21,7 @@ export interface AppointmentPriceText {
   priceTaxes?: string;
   /** What it costs, taxes included: "L 1,011.50" */
   priceTotal?: string;
-}
+};
 
 export interface NotificationTemplateCatalog {
   /** Confirm the email of a new account. `link` carries the token: mark it as sensitive. */
