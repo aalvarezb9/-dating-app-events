@@ -9,7 +9,7 @@
  * event type next to the old one until every consumer migrates.
  */
 import type { FaqEntry, SocialLinks } from '../common/utils/business-presence';
-import type { PriceRule, ServiceExtra } from '../common/utils/pricing';
+import type { PriceRule, ServiceExtra, TaxEntry } from '../common/utils/pricing';
 
 /** Base of every *_UPSERTED / *_DELETED payload (`event.data`) */
 export interface ProjectionPayload {
@@ -176,6 +176,8 @@ export interface BusinessProfileContract extends ProjectionPayload {
   socialLinks?: SocialLinks | null;
   /** The frequently asked questions the owner answered (the public page and its structured data show them); optional so older publishers keep working */
   faqs?: FaqEntry[] | null;
+  /** The taxes of the business, each a percentage of what a booking costs (added on top); optional so older publishers keep working: a copy without them means none */
+  taxes?: TaxEntry[] | null;
 }
 
 /** LANDING_PAGE_UPSERTED: cache invalidation only (consumers fetch the document by key) */

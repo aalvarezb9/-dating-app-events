@@ -49,7 +49,22 @@ export interface PriceBreakdown {
   adjustedBase: number;
   /** What was added: `price` is the price of one, `quantity` how many (absent in a breakdown saved before quantities existed: 1) */
   extras: Array<{ id: string; name: string; price: number; quantity?: number }>;
+  /** What it costs before taxes: the base after the rule, plus the extras. Absent in a breakdown saved before taxes existed (then `total` is it) */
+  subtotal?: number;
+  /** The taxes of the business, each its percentage of the subtotal (they are added on top, none is taken from another). Absent before taxes existed: none */
+  taxes?: Array<{ id: string; name: string; percentage: number; amount: number }>;
+  /** What the customer pays: the subtotal plus the taxes */
   total: number;
+}
+
+/** A tax of a business: a name and the percentage of the cost it adds ("ISV", 15). The owner keeps the list; every booking applies the active ones to its subtotal */
+export interface TaxEntry {
+  id: string;
+  name: string;
+  /** 0 < percentage <= 100, at most two decimals */
+  percentage: number;
+  /** An inactive tax is kept but not applied (the appointments already made keep the taxes they were made with) */
+  isActive?: boolean;
 }
 
 export interface PriceBookingInput {
@@ -61,6 +76,8 @@ export interface PriceBookingInput {
   extras?: ServiceExtra[] | null;
   /** The extras the customer chose; an id repeated is a quantity (`['ball', 'ball']` = two) */
   extraIds?: string[] | null;
+  /** The taxes of the business: each active one is its percentage of the subtotal and is added to it */
+  taxes?: TaxEntry[] | null;
   /** The start of the booking */
   scheduledAt: Date;
   /** IANA zone of the business: the hours of a rule are read in it */
@@ -144,6 +161,13 @@ export function priceBooking(input: PriceBookingInput): { breakdown: PriceBreakd
     extras.push({ id, name: extra.name, price: cents(extra.price), quantity });
   }
 
-  const total = cents(adjustedBase + extras.reduce((sum, extra) => sum + extra.price * (extra.quantity ?? 1), 0));
-  return { breakdown: { base, rule: applied, adjustedBase, extras, total }, unknownExtraIds };
+  const subtotal = cents(adjustedBase + extras.reduce((sum, extra) => sum + extra.price * (extra.quantity ?? 1), 0));
+
+  // Each active tax is its percentage of the whole subtotal (not of another tax), rounded to the cent on its own: the lines the customer reads add up to the total
+  const taxes = (input.taxes ?? [])
+    .filter((tax) => tax.isActive !== false && Number(tax.percentage) > 0)
+    .map((tax) => ({ id: tax.id, name: tax.name, percentage: Number(tax.percentage), amount: cents((subtotal * Number(tax.percentage)) / 100) }));
+  const total = cents(subtotal + taxes.reduce((sum, tax) => sum + tax.amount, 0));
+
+  return { breakdown: { base, rule: applied, adjustedBase, extras, subtotal, taxes, total }, unknownExtraIds };
 }
