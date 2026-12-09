@@ -120,6 +120,10 @@ export interface BranchServiceContract {
   price: number | null;
   durationMinutes: number | null;
   isActive: boolean;
+  /** The extras of the service at this branch: null or absent = the ones of the service, a list (even an empty one) replaces them here */
+  extras?: ServiceExtra[] | null;
+  /** The time bands of the service at this branch: null or absent = the ones of the service, a list (even an empty one) replaces them here */
+  priceRules?: PriceRule[] | null;
 }
 
 /**

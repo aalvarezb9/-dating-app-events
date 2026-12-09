@@ -67,6 +67,35 @@ export interface TaxEntry {
   isActive?: boolean;
 }
 
+/**
+ * The extras and the time bands a service has where it is booked. A branch may have its OWN lists for a service it offers: `null` or absent = it inherits the ones of the service,
+ * a list (even an empty one: "none here") REPLACES them at that branch. A service's own change reaches the branches that inherit it.
+ */
+export interface PricingOverride {
+  extras?: ServiceExtra[] | null;
+  priceRules?: PriceRule[] | null;
+}
+
+export interface ResolvedPricing {
+  extras: ServiceExtra[];
+  rules: PriceRule[];
+  /**
+   * The rules are the branch's own: their price is the price of the branch itself, not a difference to apply over the one of the service. Pass `serviceBasePrice` to `priceBooking` only when
+   * this is false (the inherited rules keep their intent at a branch that has its own base price).
+   */
+  ownRules: boolean;
+}
+
+/** What applies at a branch: its own lists where it has them, the ones of the service where it does not. Constant work */
+export function pricingOf(service: PricingOverride, offer?: PricingOverride | null): ResolvedPricing {
+  const ownRules = Array.isArray(offer?.priceRules);
+  return {
+    extras: (Array.isArray(offer?.extras) ? offer?.extras : service.extras) ?? [],
+    rules: (ownRules ? offer?.priceRules : service.priceRules) ?? [],
+    ownRules,
+  };
+}
+
 export interface PriceBookingInput {
   /** What the service costs where it is booked: the price of the branch, or the one of the service */
   basePrice: number;
