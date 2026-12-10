@@ -15,6 +15,8 @@ export interface HttpApiEvent {
 export interface RestApiEvent {
   path?: string;
   httpMethod?: string;
+  /** What a `{proxy+}` resource captured: `admin/activate` for `/api/v1/auth/admin/activate` on the door `auth/{proxy+}` */
+  pathParameters?: Record<string, string | undefined> | null;
   headers?: Record<string, string | undefined> | null;
   multiValueHeaders?: Record<string, string[] | undefined> | null;
   requestContext?: {
@@ -49,6 +51,10 @@ const isRestEvent = (event: HttpApiEvent | RestApiEvent): event is RestApiEvent 
  *   one). The other services call a private REST API too (stage `internal`, `deploy/cloud/internal`): that is NOT the edge, so its
  *   events keep the id the caller sent (the trace of a call between services) and only the prefix logic applies, which never matches.
  *
+ * - `pathParameters.proxy` is removed from a REST event. The edge and the private APIs are `{proxy+}` resources, and `@codegenie/serverless-express` builds the
+ *   path of the request from that parameter when there is one, and only otherwise from `path`: Nest would receive `/admin/activate` and not
+ *   `/api/v1/auth/admin/activate` (every route behind a door answered 404). Without it, the path (the one rewritten above) is what counts.
+ *
  * It returns a new event; the one it receives is not changed.
  */
 export function fromEdge<T extends HttpApiEvent | RestApiEvent>(event: T, prefix: string | undefined): T {
@@ -60,7 +66,8 @@ export function fromEdge<T extends HttpApiEvent | RestApiEvent>(event: T, prefix
   const viaEdge = !internal && (rest || event.requestContext?.authorizer !== undefined);
   const requestId = event.requestContext?.requestId;
   const stamp = viaEdge && requestId ? requestId : undefined;
-  if (!strip && stamp === undefined) {
+  const hasProxy = rest && (event as RestApiEvent).pathParameters?.proxy !== undefined;
+  if (!strip && stamp === undefined && !hasProxy) {
     return event;
   }
 
@@ -69,9 +76,11 @@ export function fromEdge<T extends HttpApiEvent | RestApiEvent>(event: T, prefix
 
   if (rest) {
     const source = event as RestApiEvent;
+    const { proxy: _proxy, ...otherParameters } = source.pathParameters ?? {};
     return {
       ...source,
       path: rewritten,
+      pathParameters: Object.keys(otherParameters).length > 0 ? otherParameters : null,
       headers: headers(source.headers),
       // A REST API event carries the headers twice (one value and a list per name): the function reads either
       multiValueHeaders: stamp && source.multiValueHeaders ? { ...source.multiValueHeaders, [REQUEST_ID_HEADER]: [stamp] } : source.multiValueHeaders,
