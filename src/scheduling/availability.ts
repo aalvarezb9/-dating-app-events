@@ -17,7 +17,7 @@ export interface AvailabilityCheck {
   durationMinutes: number;
   /** Business IANA time zone, e.g. America/Tegucigalpa */
   timeZone: string;
-  /** Business hours per weekday. null/undefined or a missing day => not configured, no restriction */
+  /** Business hours per weekday. null/undefined or a missing day => not configured: that day is closed */
   businessHours?: WeeklyHoursInput | null;
   /** Days the whole business is closed (holidays, vacations) */
   closures?: DateRangeContract[] | null;
@@ -55,7 +55,7 @@ const overlapsBreak = (start: number, end: number, breaks?: DayBreakContract[]):
  * - when a member attends: on a day, inside the hours and outside the breaks and leave of that member.
  *
  * Every constraint applies together: a service window or a member can only narrow the business hours.
- * Only configured limits are enforced: with no hours and no window nothing is rejected.
+ * A day without hours (or no hours at all) is closed; the service window is enforced only when it is configured.
  * An appointment that runs past midnight can never fit a same-day closing time or window,
  * so it is rejected by those limits (there is no separate rule for it).
  */
@@ -70,23 +70,22 @@ export function findAvailabilityViolation(check: AvailabilityCheck): Availabilit
     return 'BUSINESS_CLOSED';
   }
 
+  // A day with no hours is a closed day: a business that has not set its hours is not open (24 hours a day)
   const dayHours = businessHours?.[local.weekday];
-  if (dayHours) {
-    if (dayHours.closed) {
-      return 'BUSINESS_CLOSED';
-    }
+  if (!dayHours || dayHours.closed) {
+    return 'BUSINESS_CLOSED';
+  }
 
-    const open = timeToMinutes(dayHours.open);
-    // '00:00' as closing time means "until midnight"
-    const close = dayHours.close === '00:00' ? MINUTES_PER_DAY : timeToMinutes(dayHours.close);
+  const open = timeToMinutes(dayHours.open);
+  // '00:00' as closing time means "until midnight"
+  const close = dayHours.close === '00:00' ? MINUTES_PER_DAY : timeToMinutes(dayHours.close);
 
-    if (startMinutes < open || endMinutes > close) {
-      return 'OUTSIDE_BUSINESS_HOURS';
-    }
+  if (startMinutes < open || endMinutes > close) {
+    return 'OUTSIDE_BUSINESS_HOURS';
+  }
 
-    if (overlapsBreak(startMinutes, endMinutes, dayHours.breaks)) {
-      return 'DURING_BREAK';
-    }
+  if (overlapsBreak(startMinutes, endMinutes, dayHours.breaks)) {
+    return 'DURING_BREAK';
   }
 
   if (serviceStartTime && serviceEndTime) {
