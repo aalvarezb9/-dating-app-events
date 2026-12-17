@@ -1,3 +1,4 @@
+import { SchedulerClient } from '@aws-sdk/client-scheduler';
 import { SNSClient } from '@aws-sdk/client-sns';
 import { SQSClient } from '@aws-sdk/client-sqs';
 import { MessagingConfig } from '../config/env.config';
@@ -20,6 +21,10 @@ export function createSnsClient(messaging: MessagingConfig): SNSClient {
 
 export function createSqsClient(messaging: MessagingConfig): SQSClient {
   return new SQSClient(awsClientConfig(messaging));
+}
+
+export function createSchedulerClient(messaging: MessagingConfig): SchedulerClient {
+  return new SchedulerClient(awsClientConfig(messaging));
 }
 
 /** SNS and SQS accept up to 256 KB per message, the attributes included: a margin is left for them */

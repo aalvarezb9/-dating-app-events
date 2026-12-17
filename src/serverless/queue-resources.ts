@@ -1,4 +1,4 @@
-import { dlqName, queueName, topicName } from '../messaging/names';
+import { dlqName, queueName, timersName, topicName } from '../messaging/names';
 
 /**
  * The CloudFormation of the queues of a service, generated from its manifest (`src/async/consumers.manifest.json`), so the
@@ -120,4 +120,57 @@ export function queueResources(manifest: ConsumersManifest, options: QueueResour
   }
 
   return { Resources: resources };
+}
+
+/**
+ * The infrastructure of the timers of a service (`Timers`): the EventBridge Scheduler group where its schedules live, and the role Scheduler
+ * assumes to put the message in the queues of the service. Add it to the resources of the service next to `queueResources`:
+ *
+ *   resources:
+ *     - ${file(./serverless/queues.js)}
+ *     - ${file(./serverless/timers.js)}      # module.exports = async ({ resolveVariable }) => timerResources('sch', { stage: await resolveVariable('sls:stage') })
+ *
+ * The Lambda of the service needs, besides, `scheduler:CreateSchedule|UpdateSchedule|GetSchedule|DeleteSchedule` on
+ * `schedule/<group>/*` and `iam:PassRole` on the role (see `timerStatements`).
+ */
+export function timerResources(namespace: string, options: { stage: string }): { Resources: Record<string, unknown> } {
+  const name = timersName(namespace, options.stage);
+  return {
+    Resources: {
+      TimersGroup: { Type: 'AWS::Scheduler::ScheduleGroup', Properties: { Name: name } },
+      TimersRole: {
+        Type: 'AWS::IAM::Role',
+        Properties: {
+          RoleName: name,
+          AssumeRolePolicyDocument: {
+            Version: '2012-10-17',
+            Statement: [{ Effect: 'Allow', Principal: { Service: 'scheduler.amazonaws.com' }, Action: 'sts:AssumeRole', Condition: { StringEquals: { 'aws:SourceAccount': { Ref: 'AWS::AccountId' } } } }],
+          },
+          Policies: [
+            {
+              PolicyName: 'send-to-the-queues-of-the-service',
+              PolicyDocument: {
+                Version: '2012-10-17',
+                // The queues have a deterministic name (`<ns>-<queue>-<stage>`): the role reaches those of its service and no other
+                Statement: [{ Effect: 'Allow', Action: 'sqs:SendMessage', Resource: { 'Fn::Sub': `arn:aws:sqs:\${AWS::Region}:\${AWS::AccountId}:${namespace}-*-${options.stage}` } }],
+              },
+            },
+          ],
+        },
+      },
+    },
+  };
+}
+
+/** The IAM statements the Lambda of a service needs to manage its timers (`iam.role.statements` of its `serverless.yml`) */
+export function timerStatements(namespace: string, options: { stage: string }): unknown[] {
+  const name = timersName(namespace, options.stage);
+  return [
+    {
+      Effect: 'Allow',
+      Action: ['scheduler:CreateSchedule', 'scheduler:UpdateSchedule', 'scheduler:GetSchedule', 'scheduler:DeleteSchedule'],
+      Resource: { 'Fn::Sub': `arn:aws:scheduler:\${AWS::Region}:\${AWS::AccountId}:schedule/${name}/*` },
+    },
+    { Effect: 'Allow', Action: 'iam:PassRole', Resource: { 'Fn::GetAtt': ['TimersRole', 'Arn'] } },
+  ];
 }

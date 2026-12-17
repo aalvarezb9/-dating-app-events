@@ -38,6 +38,15 @@ export function queueArn(naming: Naming, namespace: string, queue: string, fifo 
   return `arn:aws:sqs:${naming.region}:${naming.accountId}:${queueName(namespace, queue, naming.stage, fifo)}`;
 }
 
+/** The EventBridge Scheduler group (and the role it assumes) of a service's timers: `sch-timers-dev` */
+export function timersName(namespace: string, stage: string): string {
+  return `${namespace}-timers-${stage}`;
+}
+
+export function timersRoleArn(naming: Naming, namespace: string): string {
+  return `arn:aws:iam::${naming.accountId}:role/${timersName(namespace, naming.stage)}`;
+}
+
 /** A logical queue name of the registry (`sch.appointmentRequest`) split into its namespace and its name */
 export function splitQueueRef(ref: string): { namespace: string; queue: string } {
   const dot = ref.indexOf('.');
