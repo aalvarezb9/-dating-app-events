@@ -65,6 +65,9 @@ export enum DomainEventType {
   PAYMENT_REFUND_COMPLETED = 'PAYMENT_REFUND_COMPLETED',     // The provider gave it back (schedule marks the payment as refunded)
   PAYMENT_WEBHOOK_RECEIVED = 'PAYMENT_WEBHOOK_RECEIVED',     // A verified call of the payment provider, on the queue `pay.webhook` of payments (a command to itself, not a fact)
 
+  // A timer of schedule (`Timers`, queue `sch.appointmentReminder`): the reminder of an appointment is due. A hint: the consumer reads the appointment
+  APPOINTMENT_REMINDER_DUE = 'APPOINTMENT_REMINDER_DUE',
+
   // Reservation Events
   RESERVATION_EXPIRATION_CHECK = 'RESERVATION_EXPIRATION_CHECK',   // NEW: Delayed job to check expiration
   APPOINTMENT_RESERVATION_EXPIRED = 'APPOINTMENT_RESERVATION_EXPIRED', // NEW: Reservation expired without payment
